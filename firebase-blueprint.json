@@ -1,0 +1,330 @@
+{
+  "entities": {
+    "StoreProfile": {
+      "title": "StoreProfile",
+      "description": "Profil toko bangunan dan sembako milik pengguna terautentikasi",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "namaToko": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "alamat": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "telepon": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "catatanStruk": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "namaToko", "seeded", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Barang sembako atau bahan bangunan dalam inventaris toko",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["Sembako", "Bahan Bangunan"],
+          "maxLength": 40
+        },
+        "satuan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "stok": {
+          "type": "number"
+        },
+        "minStok": {
+          "type": "number"
+        },
+        "hargaModal": {
+          "type": "number"
+        },
+        "hargaJual": {
+          "type": "number"
+        },
+        "hargaPasaran": {
+          "type": "number"
+        },
+        "bundleSuggestion": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "isFastMoving": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "kode",
+        "nama",
+        "kategori",
+        "satuan",
+        "stok",
+        "minStok",
+        "hargaModal",
+        "hargaJual",
+        "hargaPasaran",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Pemasok barang sembako dan bahan bangunan",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "alamat": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "telepon": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "kategoriUtama": {
+          "type": "string",
+          "enum": ["Sembako", "Bahan Bangunan", "Campuran"],
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "kode", "nama", "alamat", "telepon", "kategoriUtama", "createdAt", "updatedAt"]
+    },
+    "RestockRecord": {
+      "title": "RestockRecord",
+      "description": "Riwayat pengambilan barang dari supplier",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tanggal": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "supplierId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supplierNama": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productKode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "productNama": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "satuan": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "jumlah": {
+          "type": "number"
+        },
+        "hargaBeliSatuan": {
+          "type": "number"
+        },
+        "totalBiaya": {
+          "type": "number"
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "tanggal",
+        "supplierId",
+        "supplierNama",
+        "productId",
+        "productKode",
+        "productNama",
+        "satuan",
+        "jumlah",
+        "hargaBeliSatuan",
+        "totalBiaya",
+        "catatan",
+        "createdAt"
+      ]
+    },
+    "SaleTransaction": {
+      "title": "SaleTransaction",
+      "description": "Nota transaksi penjualan harian di kasir",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nomorNota": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tanggal": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "namaPembeli": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "kasir": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "items": {
+          "type": "array"
+        },
+        "totalHarga": {
+          "type": "number"
+        },
+        "totalModal": {
+          "type": "number"
+        },
+        "totalKeuntungan": {
+          "type": "number"
+        },
+        "uangBayar": {
+          "type": "number"
+        },
+        "kembalian": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "nomorNota",
+        "tanggal",
+        "namaPembeli",
+        "kasir",
+        "items",
+        "totalHarga",
+        "totalModal",
+        "totalKeuntungan",
+        "uangBayar",
+        "kembalian",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stores/{ownerUid}": {
+      "schema": { "$ref": "#/entities/StoreProfile" },
+      "description": "Dokumen profil dan pengaturan toko milik pemilik yang terautentikasi"
+    },
+    "/stores/{ownerUid}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Daftar barang toko dalam subkoleksi milik pemilik"
+    },
+    "/stores/{ownerUid}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Daftar supplier milik pemilik"
+    },
+    "/stores/{ownerUid}/restocks/{restockId}": {
+      "schema": { "$ref": "#/entities/RestockRecord" },
+      "description": "Riwayat pengambilan barang dari supplier"
+    },
+    "/stores/{ownerUid}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleTransaction" },
+      "description": "Riwayat transaksi penjualan kasir"
+    }
+  }
+}

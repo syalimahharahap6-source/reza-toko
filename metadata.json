@@ -1,0 +1,6 @@
+{
+  "name": "Sinar Niaga POS & Stok",
+  "description": "Sistem informasi manajemen stok, kasir, supplier, modal keuntungan, dan strategi penjualan untuk Toko Bangunan dan Sembako.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

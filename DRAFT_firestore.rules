@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(ownerUid) {
+      return isSignedIn()
+        && request.auth.uid == ownerUid
+        && request.auth.token.email_verified == true;
+    }
+
+    function parentStoreExistsAfter(ownerUid) {
+      return existsAfter(/databases/$(database)/documents/stores/$(ownerUid));
+    }
+
+    function parentStoreExists(ownerUid) {
+      return exists(/databases/$(database)/documents/stores/$(ownerUid));
+    }
+
+    // Validation Blueprints
+    function isValidStoreProfile(data, ownerUid) {
+      return data.keys().hasAll(['ownerUid', 'namaToko', 'alamat', 'telepon', 'catatanStruk', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'ownerEmail', 'namaToko', 'alamat', 'telepon', 'catatanStruk', 'seeded', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 200))
+        && data.namaToko is string && data.namaToko.size() >= 1 && data.namaToko.size() <= 120
+        && data.alamat is string && data.alamat.size() <= 300
+        && data.telepon is string && data.telepon.size() <= 40
+        && data.catatanStruk is string && data.catatanStruk.size() <= 240
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, ownerUid) {
+      return data.keys().hasAll(['ownerUid', 'kode', 'nama', 'kategori', 'satuan', 'stok', 'minStok', 'hargaModal', 'hargaJual', 'hargaPasaran', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'kode', 'nama', 'kategori', 'satuan', 'stok', 'minStok', 'hargaModal', 'hargaJual', 'hargaPasaran', 'bundleSuggestion', 'isFastMoving', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.kode is string && data.kode.size() >= 1 && data.kode.size() <= 40
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150
+        && data.kategori is string && data.kategori in ['Sembako', 'Bahan Bangunan'] && data.kategori.size() <= 40
+        && data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 30
+        && data.stok is number && data.stok >= 0
+        && data.minStok is number && data.minStok >= 0
+        && data.hargaModal is number && data.hargaModal >= 0
+        && data.hargaJual is number && data.hargaJual > 0
+        && data.hargaPasaran is number && data.hargaPasaran >= 0
+        && (!('bundleSuggestion' in data) || (data.bundleSuggestion is string && data.bundleSuggestion.size() <= 240))
+        && (!('isFastMoving' in data) || data.isFastMoving is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplier(data, ownerUid) {
+      return data.keys().hasAll(['ownerUid', 'kode', 'nama', 'alamat', 'telepon', 'kategoriUtama', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'kode', 'nama', 'alamat', 'telepon', 'kategoriUtama', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.kode is string && data.kode.size() >= 1 && data.kode.size() <= 40
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150
+        && data.alamat is string && data.alamat.size() <= 300
+        && data.telepon is string && data.telepon.size() <= 40
+        && data.kategoriUtama is string && data.kategoriUtama in ['Sembako', 'Bahan Bangunan', 'Campuran'] && data.kategoriUtama.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRestock(data, ownerUid) {
+      return data.keys().hasAll(['ownerUid', 'tanggal', 'supplierId', 'supplierNama', 'productId', 'productKode', 'productNama', 'satuan', 'jumlah', 'hargaBeliSatuan', 'totalBiaya', 'catatan', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'tanggal', 'supplierId', 'supplierNama', 'productId', 'productKode', 'productNama', 'satuan', 'jumlah', 'hargaBeliSatuan', 'totalBiaya', 'catatan', 'createdAt'])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.tanggal is string && data.tanggal.size() >= 1 && data.tanggal.size() <= 60
+        && isValidId(data.supplierId)
+        && data.supplierNama is string && data.supplierNama.size() >= 1 && data.supplierNama.size() <= 150
+        && isValidId(data.productId)
+        && data.productKode is string && data.productKode.size() >= 1 && data.productKode.size() <= 40
+        && data.productNama is string && data.productNama.size() >= 1 && data.productNama.size() <= 150
+        && data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 30
+        && data.jumlah is number && data.jumlah > 0
+        && data.hargaBeliSatuan is number && data.hargaBeliSatuan >= 0
+        && data.totalBiaya is number && data.totalBiaya >= 0
+        && data.catatan is string && data.catatan.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSale(data, ownerUid) {
+      return data.keys().hasAll(['ownerUid', 'nomorNota', 'tanggal', 'namaPembeli', 'kasir', 'items', 'totalHarga', 'totalModal', 'totalKeuntungan', 'uangBayar', 'kembalian', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'nomorNota', 'tanggal', 'namaPembeli', 'kasir', 'items', 'totalHarga', 'totalModal', 'totalKeuntungan', 'uangBayar', 'kembalian', 'createdAt'])
+        && data.ownerUid is string && data.ownerUid == ownerUid && isValidId(data.ownerUid)
+        && data.nomorNota is string && data.nomorNota.size() >= 1 && data.nomorNota.size() <= 60
+        && data.tanggal is string && data.tanggal.size() >= 1 && data.tanggal.size() <= 60
+        && data.namaPembeli is string && data.namaPembeli.size() <= 120
+        && data.kasir is string && data.kasir.size() >= 1 && data.kasir.size() <= 120
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100 && data.items[0] is map
+        && data.totalHarga is number && data.totalHarga >= 0
+        && data.totalModal is number && data.totalModal >= 0
+        && data.totalKeuntungan is number
+        && data.uangBayar is number && data.uangBayar >= data.totalHarga
+        && data.kembalian is number && data.kembalian >= 0
+        && data.createdAt is timestamp;
+    }
+
+    match /stores/{ownerUid} {
+      allow get: if isValidId(ownerUid) && isVerifiedOwner(ownerUid);
+      allow create: if isVerifiedOwner(ownerUid)
+        && isValidId(ownerUid)
+        && isValidStoreProfile(incoming(), ownerUid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(ownerUid)
+        && isValidId(ownerUid)
+        && isValidStoreProfile(incoming(), ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['namaToko', 'alamat', 'telepon', 'catatanStruk', 'seeded', 'ownerEmail', 'updatedAt']);
+      allow delete: if false;
+
+      match /products/{productId} {
+        allow get: if isValidId(ownerUid) && isValidId(productId) && isVerifiedOwner(ownerUid);
+        allow list: if isValidId(ownerUid) && isVerifiedOwner(ownerUid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(productId)
+          && isValidProduct(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentStoreExistsAfter(ownerUid);
+        allow update: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(productId)
+          && isValidProduct(incoming(), ownerUid)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentStoreExists(ownerUid)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['kode', 'nama', 'kategori', 'satuan', 'stok', 'minStok', 'hargaModal', 'hargaJual', 'hargaPasaran', 'bundleSuggestion', 'isFastMoving', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['stok', 'hargaModal', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['hargaJual', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['stok', 'updatedAt'])
+          );
+        allow delete: if isVerifiedOwner(ownerUid) && isValidId(ownerUid) && isValidId(productId) && parentStoreExists(ownerUid);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isValidId(ownerUid) && isValidId(supplierId) && isVerifiedOwner(ownerUid);
+        allow list: if isValidId(ownerUid) && isVerifiedOwner(ownerUid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentStoreExistsAfter(ownerUid);
+        allow update: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), ownerUid)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentStoreExists(ownerUid)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['kode', 'nama', 'alamat', 'telepon', 'kategoriUtama', 'updatedAt']);
+        allow delete: if isVerifiedOwner(ownerUid) && isValidId(ownerUid) && isValidId(supplierId) && parentStoreExists(ownerUid);
+      }
+
+      match /restocks/{restockId} {
+        allow get: if isValidId(ownerUid) && isValidId(restockId) && isVerifiedOwner(ownerUid);
+        allow list: if isValidId(ownerUid) && isVerifiedOwner(ownerUid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(restockId)
+          && isValidRestock(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && parentStoreExistsAfter(ownerUid);
+        allow update, delete: if false;
+      }
+
+      match /sales/{saleId} {
+        allow get: if isValidId(ownerUid) && isValidId(saleId) && isVerifiedOwner(ownerUid);
+        allow list: if isValidId(ownerUid) && isVerifiedOwner(ownerUid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedOwner(ownerUid)
+          && isValidId(ownerUid)
+          && isValidId(saleId)
+          && isValidSale(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && parentStoreExistsAfter(ownerUid);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
