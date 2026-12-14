@@ -193,7 +193,8 @@ service cloud.firestore {
           && isValidRestock(incoming(), ownerUid)
           && incoming().createdAt == request.time
           && parentStoreExistsAfter(ownerUid);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(ownerUid) && isValidId(ownerUid) && isValidId(restockId) && parentStoreExists(ownerUid);
       }
 
       match /sales/{saleId} {
@@ -205,7 +206,8 @@ service cloud.firestore {
           && isValidSale(incoming(), ownerUid)
           && incoming().createdAt == request.time
           && parentStoreExistsAfter(ownerUid);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(ownerUid) && isValidId(ownerUid) && isValidId(saleId) && parentStoreExists(ownerUid);
       }
     }
   }

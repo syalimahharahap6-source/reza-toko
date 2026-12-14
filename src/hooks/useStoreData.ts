@@ -840,6 +840,50 @@ export function useStoreData() {
     [firebaseUser, cloudProducts]
   );
 
+  const deleteSaleTransaction = useCallback(
+    async (saleId: string) => {
+      if (firebaseUser) {
+        const uid = firebaseUser.uid;
+        const path = `stores/${uid}/sales/${saleId}`;
+        try {
+          await deleteDoc(doc(db, 'stores', uid, 'sales', saleId));
+        } catch (error) {
+          handleFirestoreError(error, OperationType.DELETE, path);
+        }
+        return;
+      }
+
+      setLocalState((prev) => ({
+        ...prev,
+        sales: prev.sales.filter((s) => s.id !== saleId),
+      }));
+    },
+    [firebaseUser]
+  );
+
+  const clearSalesHistory = useCallback(async () => {
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      try {
+        for (let i = 0; i < cloudSales.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const s of cloudSales.slice(i, i + 400)) {
+            batch.delete(doc(db, 'stores', uid, 'sales', s.id));
+          }
+          await batch.commit();
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `stores/${uid}/sales`);
+      }
+      return;
+    }
+
+    setLocalState((prev) => ({
+      ...prev,
+      sales: [],
+    }));
+  }, [firebaseUser, cloudSales]);
+
   // Settings & Users
   const updateSettings = useCallback(
     async (settings: StoreSettings) => {
@@ -888,6 +932,38 @@ export function useStoreData() {
       };
     });
   }, []);
+
+  const clearAllStoreData = useCallback(async () => {
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      const refs = [
+        ...cloudProducts.map((p) => doc(db, 'stores', uid, 'products', p.id)),
+        ...cloudSuppliers.map((s) => doc(db, 'stores', uid, 'suppliers', s.id)),
+        ...cloudRestocks.map((r) => doc(db, 'stores', uid, 'restocks', r.id)),
+        ...cloudSales.map((t) => doc(db, 'stores', uid, 'sales', t.id)),
+      ];
+      try {
+        for (let i = 0; i < refs.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const ref of refs.slice(i, i + 400)) {
+            batch.delete(ref);
+          }
+          await batch.commit();
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `stores/${uid}`);
+      }
+      return;
+    }
+
+    setLocalState((prev) => ({
+      ...prev,
+      products: [],
+      suppliers: [],
+      restocks: [],
+      sales: [],
+    }));
+  }, [firebaseUser, cloudProducts, cloudSuppliers, cloudRestocks, cloudSales]);
 
   const resetToSeed = useCallback(async () => {
     if (firebaseUser) {
@@ -1038,9 +1114,12 @@ export function useStoreData() {
     deleteSupplier,
     recordRestock,
     createSaleTransaction,
+    deleteSaleTransaction,
+    clearSalesHistory,
     updateSettings,
     saveUser,
     deleteUser,
+    clearAllStoreData,
     resetToSeed,
     importState,
   };

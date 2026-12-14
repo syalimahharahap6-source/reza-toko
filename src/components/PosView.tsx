@@ -33,6 +33,8 @@ interface PosViewProps {
   settings: StoreSettings;
   activeUser: UserAccount;
   onCreateSale: (trx: Omit<SaleTransaction, 'id'>) => SaleTransaction;
+  onDeleteSale: (saleId: string) => void;
+  onClearSales: () => void;
 }
 
 export const PosView: React.FC<PosViewProps> = ({
@@ -41,6 +43,8 @@ export const PosView: React.FC<PosViewProps> = ({
   settings,
   activeUser,
   onCreateSale,
+  onDeleteSale,
+  onClearSales,
 }) => {
   const [subTab, setSubTab] = useState<'kasir' | 'riwayat'>('kasir');
   const [search, setSearch] = useState('');
@@ -55,6 +59,8 @@ export const PosView: React.FC<PosViewProps> = ({
   const [receiptTrx, setReceiptTrx] = useState<SaleTransaction | null>(null);
   const [historyFilter, setHistoryFilter] = useState<'today' | 'all'>('today');
   const [historySearch, setHistorySearch] = useState('');
+  const [confirmDeleteSaleId, setConfirmDeleteSaleId] = useState<string | null>(null);
+  const [confirmClearSales, setConfirmClearSales] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setNowClock(new Date()), 30000);
@@ -249,7 +255,7 @@ export const PosView: React.FC<PosViewProps> = ({
             }`}
           >
             <ShoppingCart className="w-3.5 h-3.5" />
-            <span>Kasir Penjualan</span>
+            <span>Kasir (Transaksi Baru)</span>
           </button>
           <button
             type="button"
@@ -595,23 +601,68 @@ export const PosView: React.FC<PosViewProps> = ({
               </div>
             </div>
 
-            <div className="text-xs text-slate-600 font-mono tabular-nums flex items-center gap-3">
-              <span>{historySummary.count} transaksi</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-semibold text-slate-900">
-                Omzet: {formatRupiah(historySummary.omzet)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-semibold text-emerald-700">
-                Laba: {formatRupiah(historySummary.laba)}
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="text-xs text-slate-600 font-mono tabular-nums flex items-center gap-3">
+                <span>{historySummary.count} transaksi</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-slate-900">
+                  Omzet: {formatRupiah(historySummary.omzet)}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-emerald-700">
+                  Laba: {formatRupiah(historySummary.laba)}
+                </span>
+              </div>
+
+              {sales.length > 0 &&
+                (confirmClearSales ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClearSales();
+                        setConfirmClearSales(false);
+                        setConfirmDeleteSaleId(null);
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                    >
+                      Ya, Kosongkan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearSales(false)}
+                      className="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearSales(true)}
+                    className="px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Kosongkan Riwayat</span>
+                  </button>
+                ))}
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
             {filteredHistory.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-500">
-                Belum ada riwayat transaksi penjualan pada pilihan ini.
+              <div className="p-10 text-center space-y-3">
+                <p className="text-sm text-slate-500">
+                  Belum ada riwayat transaksi penjualan pada pilihan ini.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSubTab('kasir')}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Buat Transaksi Baru</span>
+                </button>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -625,7 +676,7 @@ export const PosView: React.FC<PosViewProps> = ({
                       <th className="py-3 px-3 text-right">Total Harga</th>
                       <th className="py-3 px-3 text-right">Bayar</th>
                       <th className="py-3 px-3 text-right">Kembalian</th>
-                      <th className="py-3 px-4 text-right">Nota</th>
+                      <th className="py-3 px-4 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
@@ -651,14 +702,47 @@ export const PosView: React.FC<PosViewProps> = ({
                           {formatRupiah(trx.kembalian)}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => setReceiptTrx(trx)}
-                            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Lihat Nota</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setReceiptTrx(trx)}
+                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Lihat Nota</span>
+                            </button>
+
+                            {confirmDeleteSaleId === trx.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteSale(trx.id);
+                                    setConfirmDeleteSaleId(null);
+                                  }}
+                                  className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                                >
+                                  Hapus?
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteSaleId(null)}
+                                  className="px-2 py-1.5 text-xs text-slate-600 bg-slate-100 rounded-lg cursor-pointer"
+                                >
+                                  Batal
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSaleId(trx.id)}
+                                title="Hapus Riwayat Nota"
+                                className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

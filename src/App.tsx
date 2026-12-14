@@ -87,9 +87,12 @@ function AppContent() {
     deleteSupplier,
     recordRestock,
     createSaleTransaction,
+    deleteSaleTransaction,
+    clearSalesHistory,
     updateSettings,
     saveUser,
     deleteUser,
+    clearAllStoreData,
     resetToSeed,
     importState,
   } = useStoreData();
@@ -421,6 +424,8 @@ function AppContent() {
                   settings={state.settings}
                   activeUser={activeUser}
                   onCreateSale={createSaleTransaction}
+                  onDeleteSale={deleteSaleTransaction}
+                  onClearSales={clearSalesHistory}
                 />
               )}
 
@@ -445,6 +450,7 @@ function AppContent() {
                   onDeleteUser={deleteUser}
                   onSwitchUser={quickLogin}
                   onLogout={logout}
+                  onClearAllData={clearAllStoreData}
                   onResetDemo={resetToSeed}
                   onImportState={importState}
                 />
